@@ -3,15 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Review extends Model
 {
     use SoftDeletes;
 
     protected $fillable = [
-        'film_id', 'user_id', 'message', 'is_approved',
+        'film_id',
+        'user_id',
+        'message',
+        'is_approved',
     ];
 
     protected function casts(): array
