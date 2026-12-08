@@ -18,7 +18,7 @@
                 <td class="actions">
                     <a href="{{ route('admin.countries.edit', $country) }}">Изменить</a>
                     <form class="inline" method="POST" action="{{ route('admin.countries.destroy', $country) }}">
-                        @csrf @method('DELETE')
+                        @csrf @method('DdELETE')
                         <button class="danger" onclick="return confirm('Удалить страну?')">Удалить</button>
                     </form>
                 </td>
