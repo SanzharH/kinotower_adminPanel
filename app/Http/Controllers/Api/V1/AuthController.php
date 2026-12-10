@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\SignInRequest;
+use App\Http\Resources\Api\V1\AuthTokenResource;
+use App\Http\Resources\Api\V1\StatusResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,12 +27,10 @@ class AuthController extends Controller
         $user = User::create($data);
         $token = $user->createToken('kinotower-api')->plainTextToken;
 
-        return response()->json([
-            'status' => 'success',
-            'token' => $token,
-            'id' => $user->id,
-            'fio' => $user->fio,
-        ], 201);
+        return response()->json(
+            (new AuthTokenResource(['user' => $user, 'token' => $token]))->resolve(),
+            201,
+        );
     }
 
     public function signin(SignInRequest $request): JsonResponse
@@ -47,18 +47,13 @@ class AuthController extends Controller
 
         $token = $user->createToken('kinotower-api')->plainTextToken;
 
-        return response()->json([
-            'status' => 'success',
-            'token' => $token,
-            'id' => $user->id,
-            'fio' => $user->fio,
-        ]);
+        return response()->json((new AuthTokenResource(['user' => $user, 'token' => $token]))->resolve());
     }
 
     public function signout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['status' => 'success']);
+        return response()->json((new StatusResource(['status' => 'success']))->resolve());
     }
 }

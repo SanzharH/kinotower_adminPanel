@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Category;
+use App\Http\Resources\Api\V1\CategoryResource;
+use App\Http\Resources\Api\V1\CountryResource;
+use App\Http\Resources\Api\V1\FilmResource;
+use App\Http\Resources\Api\V1\FilmReviewResource;
+use App\Http\Resources\Api\V1\GenderResource;
 use App\Models\Country;
 use App\Models\Film;
 use App\Models\Gender;
@@ -66,7 +70,7 @@ class CatalogController extends Controller
             'page' => $page,
             'size' => $films->count(),
             'total' => $total,
-            'films' => $films->map(fn (Film $film) => $this->filmData($film))->values(),
+            'films' => FilmResource::collection($films),
         ]);
     }
 
@@ -81,7 +85,7 @@ class CatalogController extends Controller
             return response()->json(['message' => 'Film not found'], 404);
         }
 
-        return response()->json($this->filmData($film));
+        return response()->json((new FilmResource($film))->resolve());
     }
 
     public function categories(): JsonResponse
@@ -89,41 +93,24 @@ class CatalogController extends Controller
         $categories = Category::with('parent')
             ->withCount('films')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Category $category) => [
-                'id' => $category->id,
-                'name' => $category->name,
-                'parentCategory' => $category->parent
-                    ? [
-                        'id' => $category->parent->id,
-                        'name' => $category->parent->name,
-                    ]
-                    : null,
-                'filmCount' => $category->films_count,
-            ]);
+            ->get();
 
-        return response()->json(['categories' => $categories]);
+        return response()->json(['categories' => CategoryResource::collection($categories)]);
     }
 
     public function countries(): JsonResponse
     {
         $countries = Country::withCount('films')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Country $country) => [
-                'id' => $country->id,
-                'name' => $country->name,
-                'filmCount' => $country->films_count,
-            ]);
+            ->get();
 
-        return response()->json(['countries' => $countries]);
+        return response()->json(['countries' => CountryResource::collection($countries)]);
     }
 
     public function genders(): JsonResponse
     {
         return response()->json([
-            'genders' => Gender::orderBy('id')
-                ->get(['id', 'name']),
+            'genders' => GenderResource::collection(Gender::orderBy('id')->get(['id', 'name'])),
         ]);
     }
 
@@ -139,46 +126,8 @@ class CatalogController extends Controller
             ->where('film_id', $film->id)
             ->where('is_approved', true)
             ->latest('created_at')
-            ->get()
-            ->map(fn (Review $review) => [
-                'id' => $review->id,
-                'user' => [
-                    'id' => $review->user->id,
-                    'fio' => $review->user->fio,
-                ],
-                'message' => $review->message,
-                'created_at' => $review->created_at?->toISOString(),
-            ]);
+            ->get();
 
-        return response()->json(['reviews' => $reviews]);
-    }
-
-    private function filmData(Film $film): array
-    {
-        return [
-            'id' => $film->id,
-            'name' => $film->name,
-            'duration' => $film->duration,
-            'year_of_issue' => (int) $film->year_of_issue,
-            'age' => $film->age,
-            'link_img' => $film->link_img,
-            'link_kinopoisk' => $film->link_kinopoisk,
-            'link_video' => $film->link_video,
-            'created_at' => $film->created_at?->toISOString(),
-            'country' => [
-                'id' => $film->country->id,
-                'name' => $film->country->name,
-            ],
-            'categories' => $film->categories
-                ->map(fn (Category $category) => [
-                    'id' => $category->id,
-                    'name' => $category->name,
-                ])
-                ->values(),
-            'ratingAvg' => $film->ratings_avg_ball === null
-                ? null
-                : round((float) $film->ratings_avg_ball, 2),
-            'reviewCount' => $film->reviews_count,
-        ];
+        return response()->json(['reviews' => FilmReviewResource::collection($reviews)]);
     }
 }

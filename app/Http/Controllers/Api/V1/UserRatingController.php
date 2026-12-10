@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Rating;
+use App\Http\Resources\Api\V1\RatingResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,15 +37,7 @@ class UserRatingController extends Controller
         $rating = $user->ratings()->create($data);
         $rating->load('film:id,name');
 
-        return response()->json([
-            'id' => $rating->id,
-            'film' => [
-                'id' => $rating->film->id,
-                'name' => $rating->film->name,
-            ],
-            'score' => $rating->ball,
-            'created_at' => $rating->created_at?->toISOString(),
-        ], 201);
+        return response()->json((new RatingResource($rating))->resolve(), 201);
     }
 
     public function index(Request $request, int $userId): JsonResponse
@@ -59,18 +51,9 @@ class UserRatingController extends Controller
         $ratings = $user->ratings()
             ->with('film:id,name')
             ->latest('created_at')
-            ->get()
-            ->map(fn (Rating $rating) => [
-                'id' => $rating->id,
-                'film' => [
-                    'id' => $rating->film->id,
-                    'name' => $rating->film->name,
-                ],
-                'score' => $rating->ball,
-                'created_at' => $rating->created_at?->toISOString(),
-            ]);
+            ->get();
 
-        return response()->json(['ratings' => $ratings]);
+        return response()->json(['ratings' => RatingResource::collection($ratings)]);
     }
 
     public function destroy(Request $request, int $userId, int $id): JsonResponse

@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Film;
-use App\Models\Review;
+use App\Http\Resources\Api\V1\UserReviewResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,16 +31,7 @@ class UserReviewController extends Controller
 
         $review->load('film:id,name');
 
-        return response()->json([
-            'id' => $review->id,
-            'film' => [
-                'id' => $review->film->id,
-                'name' => $review->film->name,
-            ],
-            'message' => $review->message,
-            'is_approved' => 0,
-            'created_at' => $review->created_at?->toISOString(),
-        ], 201);
+        return response()->json((new UserReviewResource($review))->resolve(), 201);
     }
 
     public function index(Request $request, int $userId): JsonResponse
@@ -55,19 +45,9 @@ class UserReviewController extends Controller
         $reviews = $user->reviews()
             ->with('film:id,name')
             ->latest('created_at')
-            ->get()
-            ->map(fn (Review $review) => [
-                'id' => $review->id,
-                'film' => [
-                    'id' => $review->film->id,
-                    'name' => $review->film->name,
-                ],
-                'message' => $review->message,
-                'is_approved' => (int) $review->is_approved,
-                'created_at' => $review->created_at?->toISOString(),
-            ]);
+            ->get();
 
-        return response()->json(['reviews' => $reviews]);
+        return response()->json(['reviews' => UserReviewResource::collection($reviews)]);
     }
 
     public function destroy(Request $request, int $userId, int $id): JsonResponse

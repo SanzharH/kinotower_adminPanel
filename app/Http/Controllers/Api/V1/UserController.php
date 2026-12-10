@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\StatusResource;
+use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,18 +22,7 @@ class UserController extends Controller
 
         $user->load('gender')->loadCount(['reviews', 'ratings']);
 
-        return response()->json([
-            'id' => $user->id,
-            'fio' => $user->fio,
-            'email' => $user->email,
-            'birthday' => $user->birthday?->toDateString(),
-            'gender' => [
-                'id' => $user->gender->id,
-                'name' => $user->gender->name,
-            ],
-            'reviewCount' => $user->reviews_count,
-            'ratingCount' => $user->ratings_count,
-        ]);
+        return response()->json((new UserResource($user))->resolve());
     }
 
     public function update(Request $request): JsonResponse
@@ -54,7 +45,7 @@ class UserController extends Controller
 
         $user->update($data);
 
-        return response()->json(['status' => 'success']);
+        return response()->json((new StatusResource(['status' => 'success']))->resolve());
     }
 
     public function destroy(Request $request): JsonResponse
